@@ -74,9 +74,9 @@ MIT
 - Environment: **Server-side only** (Client: Unsupported, Server: Required)
 
 ## Versions → Upload a version
-- File: `playlog-1.6.0.jar`
-- Version number: `1.6.0`
-- Version title: `PlayLog 1.6.0`
+- File: `playlog-1.0.0.jar`
+- Version number: `1.0.0`
+- Version title: `PlayLog 1.0.0`
 - Release channel: Release
 - Loaders: **Fabric**
 - Game versions: **26.2**

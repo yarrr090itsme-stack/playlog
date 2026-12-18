@@ -1,9 +1,9 @@
-PLAYLOG 1.6.0 — SERVER-SIDE ONLY mod (Fabric, Minecraft 26.2)
+PLAYLOG 1.0.0 — SERVER-SIDE ONLY mod (Fabric, Minecraft 26.2)
 
 INSTALLATION
-Put playlog-1.6.0.jar into the SERVER's mods folder (next to Fabric API).
+Put playlog-1.0.0.jar into the SERVER's mods folder (next to Fabric API).
 Players don't need to install anything — they join with a normal client.
-If you had the old player-logger-1.x.jar, delete it. Settings and the access list are moved over automatically.
+If you used an early test build (player-logger-*.jar), delete it. Settings and the access list are moved over automatically.
 
 WHAT IS LOGGED (server folder/player-logs/YYYY-MM-DD/)
   chests.log      who opened a container, what they took, what they put in, who broke it, what was blown up:
@@ -57,4 +57,4 @@ SETTINGS: config/playlog.properties
   log_mob_kills=true              log players killing animals/villagers
   log_hostile_mob_kills=false     log killing zombies/skeletons
 
-BUILDING: gradlew build  ->  build/libs/playlog-1.6.0.jar
+BUILDING: gradlew build  ->  build/libs/playlog-1.0.0.jar
