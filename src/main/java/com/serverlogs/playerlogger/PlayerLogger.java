@@ -49,9 +49,9 @@ public final class PlayerLogger implements ModInitializer {
     private static Config config;
     private static LogStore store;
 
-    /** Защита от двойной записи одного и того же открытия (UUID -> "pos@tick"). */
+    /** Prevents logging the same opening twice (UUID -> "pos@tick"). */
     private static final Map<UUID, String> lastOpen = new HashMap<>();
-    /** Содержимое контейнера, который игрок сейчас ломает (снимок до ломания). */
+    /** Contents of the container the player is breaking (snapshot taken before it breaks). */
     private static final Map<UUID, String> breakingContents = new HashMap<>();
 
     public static LogStore store() {
@@ -65,7 +65,7 @@ public final class PlayerLogger implements ModInitializer {
     @Override
     public void onInitialize() {
         Path configDir = FabricLoader.getInstance().getConfigDir();
-        // перенос настроек со старого названия мода (Player Logger)
+        // move settings over from the old mod name (Player Logger)
         migrate(configDir, "player-logger.properties", "playlog.properties");
         migrate(configDir, "player-logger-access.txt", "playlog-access.txt");
         migrate(configDir, "player-logger-lang", "playlog-lang");
@@ -79,7 +79,7 @@ public final class PlayerLogger implements ModInitializer {
             store = new LogStore(server.getServerDirectory().toAbsolutePath().normalize().resolve("player-logs"),
                     config.retentionHours);
             store.cleanup(config.fullClear);
-            LOGGER.info("PlayLog: логи пишутся в {} (очистка каждые {} ч, режим {})", store.root(),
+            LOGGER.info("PlayLog: writing logs to {} (cleared every {} h, mode {})", store.root(),
                     config.retentionHours, config.fullClear ? "full" : "rolling");
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -124,7 +124,7 @@ public final class PlayerLogger implements ModInitializer {
         try {
             if (java.nio.file.Files.exists(from) && !java.nio.file.Files.exists(to)) java.nio.file.Files.move(from, to);
         } catch (java.io.IOException e) {
-            LOGGER.warn("PlayLog: не удалось перенести {} в {}", from, to, e);
+            LOGGER.warn("PlayLog: could not move {} to {}", from, to, e);
         }
     }
 
@@ -136,7 +136,7 @@ public final class PlayerLogger implements ModInitializer {
         if (store != null) store.log(category, message);
     }
 
-    // ---------- позиции ----------
+    // ---------- positions ----------
 
     private static void onTick(MinecraftServer server) {
         ContainerTracker.tick(server);
@@ -147,17 +147,17 @@ public final class PlayerLogger implements ModInitializer {
             }
         }
         if (tick % (20 * 60) == 0 && store != null) {
-            store.cleanup(config.fullClear); // проверка раз в минуту
+            store.cleanup(config.fullClear); // checked once a minute
         }
     }
 
-    // ---------- сундуки и другие контейнеры ----------
+    // ---------- chests and other containers ----------
 
     private static boolean isContainer(BlockState state, BlockEntity be) {
         return be instanceof BaseContainerBlockEntity || state.getBlock() instanceof EnderChestBlock;
     }
 
-    /** «Сундук» — 10 64 -5, Обычный мир   (у двойного сундука — обе половины) */
+    /** "Chest" — 10 64 -5, Overworld   (both halves for a double chest) */
     private static String containerAt(Level level, BlockPos pos, BlockState state) {
         String coords = xyz(pos);
         if (state.getBlock() instanceof ChestBlock && state.hasProperty(ChestBlock.TYPE)
@@ -170,7 +170,7 @@ public final class PlayerLogger implements ModInitializer {
     private static InteractionResult onUseBlock(Player player, Level level, InteractionHand hand,
                                                 net.minecraft.world.phys.BlockHitResult hit) {
         if (level.isClientSide() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        // присел с предметом в руке — блок не открывается, предмет ставится/используется
+        // sneaking with an item in hand: the block does not open, the item is placed/used
         boolean holding = !player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty();
         if (player.isSecondaryUseActive() && holding) return InteractionResult.PASS;
 
@@ -190,7 +190,7 @@ public final class PlayerLogger implements ModInitializer {
     private static InteractionResult onUseEntity(Player player, Level level, InteractionHand hand, Entity entity) {
         if (level.isClientSide() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!(entity instanceof ContainerEntity)) return InteractionResult.PASS;
-        // лодка с сундуком открывается только если присесть, иначе в неё садятся
+        // a chest boat opens only when sneaking, otherwise the player gets in
         if (entity instanceof AbstractChestBoat && !player.isSecondaryUseActive()) return InteractionResult.PASS;
         String where = quote(Names.entityType(entity)) + " — " + at(entity);
         ContainerTracker.clicked(player, where, level.getServer().getTickCount());
@@ -198,13 +198,13 @@ public final class PlayerLogger implements ModInitializer {
         return InteractionResult.PASS;
     }
 
-    // ---------- ломание сундуков ----------
+    // ---------- breaking containers ----------
 
     private static boolean beforeBreak(Level level, Player player, BlockPos pos, BlockState state, BlockEntity be) {
         if (!level.isClientSide() && isContainer(state, be)) {
             breakingContents.put(player.getUUID(), contents(state, be));
         }
-        return true; // ничего не запрещаем, только смотрим
+        return true; // never block anything, only watch
     }
 
     private static void afterBreak(Level level, Player player, BlockPos pos, BlockState state, BlockEntity be) {
@@ -228,7 +228,7 @@ public final class PlayerLogger implements ModInitializer {
                 : Msg.t("Inside: ", "Внутри было: ") + ContainerTracker.itemsText(items);
     }
 
-    // ---------- взрывы (вызывается из ExplosionMixin) ----------
+    // ---------- explosions (called from ExplosionMixin) ----------
 
     public static void onExplosion(ServerExplosion explosion, List<BlockPos> blocks) {
         if (store == null) return;
@@ -258,7 +258,7 @@ public final class PlayerLogger implements ModInitializer {
 
         boolean playerCaused = indirect instanceof Player;
         boolean isTnt = direct instanceof PrimedTnt;
-        if (!playerCaused && !isTnt && containers == 0) return; // взрывы криперов без вреда сундукам не пишем
+        if (!playerCaused && !isTnt && containers == 0) return; // creeper explosions that destroyed no containers are not logged
 
         BlockPos center = BlockPos.containing(explosion.center());
         String place = xyz(center) + ", " + Names.dimension(level.dimension());
@@ -271,7 +271,7 @@ public final class PlayerLogger implements ModInitializer {
                 + (containers > 0 ? Msg.t(", containers: ", ", из них сундуков: ") + containers : ""));
     }
 
-    // ---------- убийства / смерти ----------
+    // ---------- kills / deaths ----------
 
     private static void onDeath(LivingEntity victim, DamageSource source) {
         if (victim.level().isClientSide()) return;
@@ -279,7 +279,7 @@ public final class PlayerLogger implements ModInitializer {
         boolean victimIsPlayer = victim instanceof ServerPlayer;
         boolean killerIsPlayer = killer instanceof ServerPlayer;
         if (!victimIsPlayer) {
-            // мобов логируем, только если их убил игрок (враждебных — по настройке)
+            // mobs are logged only when a player killed them (hostile ones only if enabled)
             if (!killerIsPlayer || !config.logMobKills) return;
             if (victim instanceof Enemy && !config.logHostileMobKills) return;
         }
@@ -305,9 +305,9 @@ public final class PlayerLogger implements ModInitializer {
         log(LogStore.KILLS, sb.toString());
     }
 
-    // ---------- форматирование ----------
+    // ---------- formatting ----------
 
-    /** «Сундук» / "Chest" */
+    /** "Chest" in English, «Сундук» in Russian */
     static String quote(String name) {
         return Msg.ru() ? "«" + name + "»" : "\"" + name + "\"";
     }

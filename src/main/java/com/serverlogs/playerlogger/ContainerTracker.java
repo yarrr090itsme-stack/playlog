@@ -17,9 +17,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Что игрок взял из контейнера и что положил.
- * Когда игрок открывает контейнер (после клика по нему), запоминаем его содержимое,
- * а когда окно закрывается — сравниваем и пишем разницу в chests.log.
+ * What a player took from a container and what they put in.
+ * When a player opens a container (after clicking it), its contents are remembered;
+ * when the window closes, they are compared and the difference is written to chests.log.
  */
 public final class ContainerTracker {
     private record Pending(String where, int tick) {}
@@ -31,7 +31,7 @@ public final class ContainerTracker {
 
     private ContainerTracker() {}
 
-    /** Игрок кликнул по контейнеру — окно, если откроется, относится к нему. */
+    /** The player clicked a container: the window that opens next belongs to it. */
     static void clicked(Player player, String where, int tick) {
         pending.put(player.getUUID(), new Pending(where, tick));
     }
@@ -67,9 +67,9 @@ public final class ContainerTracker {
         sessions.clear();
     }
 
-    // ---------- сравнение ----------
+    // ---------- comparing ----------
 
-    /** Копии предметов из слотов контейнера (без слотов инвентаря самого игрока). */
+    /** Copies of the items in the container slots (not the player's own inventory slots). */
     private static List<ItemStack> snapshot(AbstractContainerMenu menu, Player p) {
         List<ItemStack> items = new ArrayList<>();
         for (Slot slot : menu.slots) {
@@ -94,7 +94,7 @@ public final class ContainerTracker {
             if (d < 0) taken.add(describe(kinds.get(i), -d));
             else if (d > 0) put.add(describe(kinds.get(i), d));
         }
-        // where = «Сундук» — 10 64 -5, Обычный мир
+        // where = "Chest" — 10 64 -5, Overworld
         String name = p.getScoreboardName();
         int dash = s.where().indexOf(" — ");
         String what = dash < 0 ? s.where() : s.where().substring(0, dash);
@@ -107,7 +107,7 @@ public final class ContainerTracker {
         }
     }
 
-    /** «32 Алмаз, 5 Железный слиток» — одинаковые предметы складываются. */
+    /** "32 Diamond, 5 Iron Ingot": identical items are added together. */
     static String itemsText(List<ItemStack> stacks) {
         List<ItemStack> kinds = new ArrayList<>();
         List<Integer> counts = new ArrayList<>();

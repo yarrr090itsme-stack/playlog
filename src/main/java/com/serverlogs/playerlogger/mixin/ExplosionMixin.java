@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-/** Перед тем как взрыв ломает блоки — смотрим, какие сундуки он уничтожит и кто его устроил. */
+/** Before an explosion breaks blocks: check which containers it destroys and who caused it. */
 @Mixin(ServerExplosion.class)
 public abstract class ExplosionMixin {
     @Inject(method = "interactWithBlocks", at = @At("HEAD"))
@@ -18,7 +18,7 @@ public abstract class ExplosionMixin {
         try {
             PlayerLogger.onExplosion((ServerExplosion) (Object) this, blocks);
         } catch (Throwable t) {
-            PlayerLogger.LOGGER.warn("PlayLog: ошибка при записи взрыва", t);
+            PlayerLogger.LOGGER.warn("PlayLog: error while logging an explosion", t);
         }
     }
 }

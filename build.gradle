@@ -1,4 +1,4 @@
-// Minecraft 26.x не обфусцирован, маппинги не нужны
+// Minecraft 26.x is not obfuscated, so no mappings are needed
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }

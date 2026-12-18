@@ -1,0 +1,60 @@
+PLAYLOG 1.6.0 — SERVER-SIDE ONLY mod (Fabric, Minecraft 26.2)
+
+INSTALLATION
+Put playlog-1.6.0.jar into the SERVER's mods folder (next to Fabric API).
+Players don't need to install anything — they join with a normal client.
+If you had the old player-logger-1.x.jar, delete it. Settings and the access list are moved over automatically.
+
+WHAT IS LOGGED (server folder/player-logs/YYYY-MM-DD/)
+  chests.log      who opened a container, what they took, what they put in, who broke it, what was blown up:
+                    Steve opened "Chest" — 10 64 -5, Overworld
+                    Steve took from "Chest": 32 Diamond, 5 Iron Ingot — 10 64 -5, Overworld
+                    Steve put into "Barrel": 64 Cobblestone — 3 70 8, Overworld
+                    Steve broke "Chest" — 10 64 -5, Overworld. Inside: 3 Diamond
+                    "Chest" — 10 64 -5, Overworld — BLOWN UP. By: Steve (TNT). Inside: ...
+  explosions.log  TNT explosions and anything blown up by players:
+                    Steve blew up TNT — 12 64 -3, Overworld. Blocks destroyed: 93, containers: 1
+  kills.log       who killed whom and with what, player deaths:
+                    Alex killed Steve (Diamond Sword) — 12 64 21, Overworld. Killer stood at 10 64 20
+                    Steve died (Steve fell from a high place) — 12 64 21, Overworld
+  positions.log   where players are (every 10 seconds), joining and leaving the server
+
+LANGUAGE: the mod is in ENGLISH by default (logs, commands, item names).
+Switch to Russian:  /plog language ru_ru   (back to English: /plog language en_us)
+or set language=ru_ru in config/playlog.properties.
+For Russian the mod downloads the game translation once from Mojang's servers (config/playlog-lang/).
+Items from other mods are translated too, if the mod has a Russian translation.
+
+AUTOMATIC CLEANUP: every 2 days (48 h) the mod deletes ALL logs and starts over.
+
+WHO CAN USE IT
+  Server operators (/op) — always. Admins give access to everyone else:
+  /plog access add Steve moder    moderator: view logs, inventories, ender chests
+  /plog access add Alex admin     admin: the same + /plog clear + /plog language + giving/removing access
+  /plog access remove Steve       remove access
+  /plog access list               who is a moderator/admin now
+  A player can be added even while offline. The list is in config/playlog-access.txt
+
+COMMANDS (for moderators and admins)
+  /plog inv Steve            open Steve's inventory (view only)
+  /plog ender Steve          open Steve's ender chest
+  /plog pos Steve            where Steve was in the last 10 minutes  (/plog pos Steve 60 — last hour)
+  /plog at Steve 14:30       where Steve stood at 14:30 (±2 min)     (/plog at Steve 14:30 yesterday)
+  /plog chest 10 64 -5       everything about this container: who opened, took, put in, broke, blew up
+  /plog opened Steve         which containers Steve opened, what he took/put in/broke
+  /plog taken Steve          what Steve took from containers
+  /plog tnt                  recent explosions       (/plog tnt Steve — explosions by Steve)
+  /plog kills                kills and deaths        (/plog kills Steve — involving Steve)
+  /plog status               where the logs are and when the next automatic cleanup is
+  /plog language ru_ru       change the mod language (admins only)
+  /plog clear confirm        delete all logs right now (admins only)
+
+SETTINGS: config/playlog.properties
+  language=en_us                  en_us — English, ru_ru — Russian
+  clear_every_hours=48            how often to clear the logs, in hours
+  clear_mode=full                 full = delete everything at once; rolling = only old entries
+  position_interval_seconds=10    how often to record positions
+  log_mob_kills=true              log players killing animals/villagers
+  log_hostile_mob_kills=false     log killing zombies/skeletons
+
+BUILDING: gradlew build  ->  build/libs/playlog-1.6.0.jar

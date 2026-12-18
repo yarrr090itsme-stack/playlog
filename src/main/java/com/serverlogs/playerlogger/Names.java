@@ -33,13 +33,13 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Человеческие названия предметов, блоков и мобов («Сундук», «Алмаз», «Зомби») вместо minecraft:chest.
+ * Readable names of items, blocks and mobs ("Chest", "Diamond", "Zombie") instead of minecraft:chest.
  *
- * На сервере нет русского перевода игры, поэтому:
- *  - русский перевод ванильной игры один раз скачивается с официального сервера Mojang
- *    (так же, как его качает сам клиент) и кладётся в config/playlog-lang/;
- *  - русские переводы модов берутся прямо из их jar (assets/<мод>/lang/ru_ru.json);
- *  - если перевода нет — берётся английское название, а если нет и его — id (mod:item).
+ * A server has no translations other than English, so for other languages:
+ *  - the vanilla translation is downloaded once from Mojang's official servers
+ *    (the same way the client gets it) and cached in config/playlog-lang/;
+ *  - translations of other mods are read from their jars (assets/<mod>/lang/<lang>.json);
+ *  - without a translation the English name is used, and without that the id (mod:item).
  */
 public final class Names {
     private static final Map<String, String> lang = new ConcurrentHashMap<>();
@@ -47,13 +47,13 @@ public final class Names {
 
     private Names() {}
 
-    // ---------- загрузка переводов ----------
+    // ---------- loading translations ----------
 
     public static void load(String language, Path cacheDir) {
-        lang.clear(); // при смене языка во время игры
-        if (language.equalsIgnoreCase("en_us")) return; // английский и так есть на сервере
+        lang.clear(); // when the language is changed in game
+        if (language.equalsIgnoreCase("en_us")) return; // English is built into the server
         String code = language.toLowerCase();
-        loadFromMods(code); // моды — сразу
+        loadFromMods(code); // mods: right away
         Thread t = new Thread(() -> loadVanilla(code, cacheDir), "PlayLog-Lang");
         t.setDaemon(true);
         t.start();
@@ -75,11 +75,11 @@ public final class Names {
                         }
                     }
                 } catch (Exception e) {
-                    PlayerLogger.LOGGER.debug("Не удалось прочитать переводы мода {}", mod.getMetadata().getId(), e);
+                    PlayerLogger.LOGGER.debug("PlayLog: could not read translations of mod {}", mod.getMetadata().getId(), e);
                 }
             }
         }
-        if (count > 0) PlayerLogger.LOGGER.info("PlayLog: загружено {} строк перевода {} из модов", count, code);
+        if (count > 0) PlayerLogger.LOGGER.info("PlayLog: loaded {} {} translation lines from mods", count, code);
     }
 
     private static void loadVanilla(String code, Path cacheDir) {
@@ -88,7 +88,7 @@ public final class Names {
         Path cache = cacheDir.resolve(mcVersion + "-" + code + ".json");
         try {
             if (!Files.isRegularFile(cache)) {
-                PlayerLogger.LOGGER.info("PlayLog: скачиваю перевод {} для Minecraft {} с серверов Mojang...", code, mcVersion);
+                PlayerLogger.LOGGER.info("PlayLog: downloading the {} translation for Minecraft {} from Mojang's servers...", code, mcVersion);
                 HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15))
                         .followRedirects(HttpClient.Redirect.NORMAL).build();
                 JsonObject manifest = getJson(http, "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json");
@@ -98,24 +98,24 @@ public final class Names {
                         versionUrl = v.getAsJsonObject().get("url").getAsString();
                     }
                 }
-                if (versionUrl == null) throw new IllegalStateException("версия " + mcVersion + " не найдена");
+                if (versionUrl == null) throw new IllegalStateException("version " + mcVersion + " not found");
                 String indexUrl = getJson(http, versionUrl).getAsJsonObject("assetIndex").get("url").getAsString();
                 JsonObject obj = getJson(http, indexUrl).getAsJsonObject("objects")
                         .getAsJsonObject("minecraft/lang/" + code + ".json");
-                if (obj == null) throw new IllegalStateException("язык " + code + " не найден");
+                if (obj == null) throw new IllegalStateException("language " + code + " not found");
                 String hash = obj.get("hash").getAsString();
                 String body = getString(http, "https://resources.download.minecraft.net/" + hash.substring(0, 2) + "/" + hash);
-                JsonParser.parseString(body).getAsJsonObject(); // проверка, что это правильный JSON
+                JsonParser.parseString(body).getAsJsonObject(); // check that it is valid JSON
                 Files.createDirectories(cacheDir);
                 Files.writeString(cache, body, StandardCharsets.UTF_8);
             }
             try (Reader r = Files.newBufferedReader(cache, StandardCharsets.UTF_8)) {
-                // ванильные строки не перезаписывают строки модов, если ключи совпали
+                // vanilla lines do not overwrite mod lines with the same key
                 int n = putAll(JsonParser.parseReader(r).getAsJsonObject(), true);
-                PlayerLogger.LOGGER.info("PlayLog: перевод {} загружен ({} строк)", code, n);
+                PlayerLogger.LOGGER.info("PlayLog: {} translation loaded ({} lines)", code, n);
             }
         } catch (Exception e) {
-            PlayerLogger.LOGGER.warn("PlayLog: не удалось получить перевод {} ({}). Названия будут на английском.",
+            PlayerLogger.LOGGER.warn("PlayLog: could not get the {} translation ({}). Names will be in English.",
                     code, e.toString());
         }
     }
@@ -143,9 +143,9 @@ public final class Names {
         return resp.body();
     }
 
-    // ---------- названия ----------
+    // ---------- names ----------
 
-    /** Текст компонента на нужном языке (с подстановкой аргументов, например в сообщениях о смерти). */
+    /** Text of a component in the chosen language (with arguments filled in, e.g. in death messages). */
     public static String text(Component c) {
         StringBuilder sb = new StringBuilder();
         if (c.getContents() instanceof TranslatableContents tc) {
@@ -154,7 +154,7 @@ public final class Names {
                     tc.getFallback() != null ? tc.getFallback() : tc.getKey());
             sb.append(format(format, tc.getArgs()));
         } else {
-            // только сам компонент, без детей (их добавим ниже)
+            // only the component itself, without children (added below)
             sb.append(c.plainCopy().getString());
         }
         for (Component sib : c.getSiblings()) sb.append(text(sib));

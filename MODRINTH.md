@@ -1,4 +1,4 @@
-# Тексты для Modrinth (копируй отсюда)
+# Texts for Modrinth (copy from here)
 
 ## General → Name
 PlayLog
@@ -8,7 +8,7 @@ Server-side logger: see who opened, looted, broke or blew up chests, who killed 
 
 ---
 
-## Description (вставь всё, что ниже линии)
+## Description (paste everything below the line)
 
 ---
 

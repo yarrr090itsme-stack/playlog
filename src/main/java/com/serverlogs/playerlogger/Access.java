@@ -17,11 +17,11 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
- * Кто может пользоваться /plog.
- * MODER — смотреть логи, инвентари, эндер-сундуки.
- * ADMIN — всё то же + /plog clear и выдача/снятие прав (/plog access).
- * Операторы сервера (op) уровня 2 — модеры, уровня 3-4 и консоль — админы, без записи в список.
- * Список хранится в config/playlog-access.txt.
+ * Who may use /plog.
+ * MODER: view logs, inventories and ender chests.
+ * ADMIN: the same, plus /plog clear, /plog language and managing access (/plog access).
+ * Server operators of level 2 count as moderators, level 3-4 and the console as admins, without being listed.
+ * The list is stored in config/playlog-access.txt.
  */
 public final class Access {
     public enum Role { MODER, ADMIN }
@@ -31,13 +31,13 @@ public final class Access {
     private static final Predicate<CommandSourceStack> OP_MODER = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
     private static final Predicate<CommandSourceStack> OP_ADMIN = Commands.hasPermission(Commands.LEVEL_ADMINS);
 
-    /** ключ — ник в нижнем регистре */
+    /** key: player name in lower case */
     private static final Map<String, Entry> entries = new LinkedHashMap<>();
     private static Path file;
 
     private Access() {}
 
-    // ---------- проверки для команд ----------
+    // ---------- checks used by commands ----------
 
     public static boolean isModer(CommandSourceStack src) {
         if (OP_MODER.test(src)) return true;
@@ -57,13 +57,13 @@ public final class Access {
             if (id.equals(e.uuid())) return e.role();
         }
         Entry byName = entries.get(p.getScoreboardName().toLowerCase(Locale.ROOT));
-        // запись по нику без UUID (добавляли, когда игрок был офлайн)
+        // entry by name without UUID (added while the player was offline)
         return byName != null && byName.uuid() == null ? byName.role() : null;
     }
 
-    // ---------- изменение списка ----------
+    // ---------- changing the list ----------
 
-    /** При входе игрока: привязываем к записи по нику его UUID, чтобы смена ника не давала/не отнимала права. */
+    /** On join: bind the player's UUID to a name-only entry, so a name change neither grants nor removes access. */
     public static synchronized void onJoin(ServerPlayer p) {
         String key = p.getScoreboardName().toLowerCase(Locale.ROOT);
         Entry e = entries.get(key);
@@ -75,7 +75,7 @@ public final class Access {
 
     public static synchronized void set(String name, UUID uuid, Role role) {
         String key = name.toLowerCase(Locale.ROOT);
-        if (uuid != null) entries.values().removeIf(e -> uuid.equals(e.uuid())); // старый ник того же игрока
+        if (uuid != null) entries.values().removeIf(e -> uuid.equals(e.uuid())); // old name of the same player
         entries.put(key, new Entry(role, name, uuid));
         save();
     }
@@ -91,7 +91,7 @@ public final class Access {
         return new ArrayList<>(entries.values());
     }
 
-    // ---------- файл ----------
+    // ---------- file ----------
 
     public static synchronized void load(Path path) {
         file = path;
@@ -110,7 +110,7 @@ public final class Access {
                 try {
                     role = Role.valueOf(p[0].toUpperCase(Locale.ROOT));
                 } catch (IllegalArgumentException ex) {
-                    PlayerLogger.LOGGER.warn("playlog-access: неизвестная роль '{}'", p[0]);
+                    PlayerLogger.LOGGER.warn("playlog-access: unknown role '{}'", p[0]);
                     continue;
                 }
                 UUID uuid = null;
@@ -123,16 +123,16 @@ public final class Access {
                 entries.put(p[1].toLowerCase(Locale.ROOT), new Entry(role, p[1], uuid));
             }
         } catch (IOException e) {
-            PlayerLogger.LOGGER.error("Не удалось прочитать {}", path, e);
+            PlayerLogger.LOGGER.error("PlayLog: could not read {}", path, e);
         }
     }
 
     private static void save() {
         if (file == null) return;
         StringBuilder sb = new StringBuilder();
-        sb.append("# Доступ к командам /plog. Формат: роль ник [uuid]\n");
-        sb.append("# moder - смотреть логи и инвентари; admin - ещё /plog clear и выдача прав\n");
-        sb.append("# Удобнее менять командами: /plog access add <ник> moder|admin, /plog access remove <ник>\n");
+        sb.append("# Access to /plog commands. Format: role name [uuid]\n");
+        sb.append("# moder - view logs and inventories; admin - also /plog clear and managing access\n");
+        sb.append("# Easier to change in game: /plog access add <name> moder|admin, /plog access remove <name>\n");
         for (Entry e : entries.values()) {
             sb.append(e.role().name().toLowerCase(Locale.ROOT)).append(' ').append(e.name());
             if (e.uuid() != null) sb.append(' ').append(e.uuid());
@@ -142,7 +142,7 @@ public final class Access {
             Files.createDirectories(file.getParent());
             Files.writeString(file, sb.toString(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            PlayerLogger.LOGGER.error("Не удалось сохранить {}", file, e);
+            PlayerLogger.LOGGER.error("PlayLog: could not save {}", file, e);
         }
     }
 }

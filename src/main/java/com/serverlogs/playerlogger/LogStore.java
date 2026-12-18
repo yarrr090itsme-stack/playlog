@@ -24,9 +24,9 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
- * Пишет логи в папку сервера: player-logs/ГГГГ-ММ-ДД/<категория>.log.
- * Вся работа с диском идёт в отдельном потоке, чтобы сервер не лагал.
- * Папки дней, в которых все записи старше retentionHours, удаляются.
+ * Writes logs to the server folder: player-logs/YYYY-MM-DD/<category>.log.
+ * All disk work runs on a separate thread so the server does not lag.
+ * Day folders whose entries are all older than retentionHours are deleted.
  */
 public final class LogStore {
     public static final String CHESTS = "chests";
@@ -46,7 +46,7 @@ public final class LogStore {
         return t;
     });
 
-    // Используются только из потока io
+    // Used only from the io thread
     private final Map<String, BufferedWriter> writers = new HashMap<>();
     private LocalDate openDay;
 
@@ -87,7 +87,7 @@ public final class LogStore {
             w.newLine();
             w.flush();
         } catch (IOException e) {
-            PlayerLogger.LOGGER.error("Не удалось записать лог {}", category, e);
+            PlayerLogger.LOGGER.error("PlayLog: could not write log {}", category, e);
         }
     }
 
@@ -101,13 +101,13 @@ public final class LogStore {
         writers.clear();
     }
 
-    // ---------- очистка ----------
+    // ---------- cleanup ----------
 
     private Path lastClearFile() {
         return root.resolve("last-clear.txt");
     }
 
-    /** Когда была последняя полная очистка (если файла нет — считаем, что сейчас). */
+    /** Time of the last full clear (if the file is missing, now). */
     private LocalDateTime readLastClear() {
         try {
             return LocalDateTime.parse(Files.readString(lastClearFile()).trim());
@@ -123,16 +123,16 @@ public final class LogStore {
             Files.createDirectories(root);
             Files.writeString(lastClearFile(), time.withNano(0).toString());
         } catch (IOException e) {
-            PlayerLogger.LOGGER.warn("Не удалось записать {}", lastClearFile(), e);
+            PlayerLogger.LOGGER.warn("PlayLog: could not write {}", lastClearFile(), e);
         }
     }
 
-    /** Время следующей автоматической полной очистки. */
+    /** Time of the next automatic full clear. */
     public CompletableFuture<LocalDateTime> nextAutoClear() {
         return CompletableFuture.supplyAsync(() -> readLastClear().plusHours(retentionHours), io);
     }
 
-    /** Удаляет ВСЕ логи и запускает отсчёт до следующей автоочистки заново. */
+    /** Deletes ALL logs and restarts the countdown to the next automatic clear. */
     public CompletableFuture<Integer> clearAll() {
         return CompletableFuture.supplyAsync(this::clearAllNow, io);
     }
@@ -143,14 +143,14 @@ public final class LogStore {
         List<Path> days = listDays();
         for (Path dir : days) deleteRecursively(dir);
         writeLastClear(LocalDateTime.now());
-        PlayerLogger.LOGGER.info("PlayLog: все логи удалены ({} дн.)", days.size());
+        PlayerLogger.LOGGER.info("PlayLog: all logs deleted ({} days)", days.size());
         return days.size();
     }
 
     /**
-     * Вызывается при запуске и раз в минуту.
-     * fullWipe=true: раз в retentionHours удаляется всё сразу.
-     * fullWipe=false: удаляются только записи старше retentionHours.
+     * Called on start and once a minute.
+     * fullWipe=true: everything is deleted once every retentionHours.
+     * fullWipe=false: only entries older than retentionHours are deleted.
      */
     public void cleanup(boolean fullWipe) {
         if (fullWipe) {
@@ -162,23 +162,23 @@ public final class LogStore {
         }
     }
 
-    /** Удаляет дни, все записи которых старше срока хранения. */
+    /** Deletes days whose entries are all older than the retention time. */
     private void cleanupOld() {
         io.execute(() -> {
             LocalDateTime border = LocalDateTime.now().minusHours(retentionHours);
             for (Path dir : listDays()) {
                 LocalDate day = LocalDate.parse(dir.getFileName().toString());
-                // последняя возможная запись дня — его конец
+                // the latest possible entry of a day is its end
                 if (day.plusDays(1).atStartOfDay().isBefore(border)) {
                     if (day.equals(openDay)) closeWriters();
                     deleteRecursively(dir);
-                    PlayerLogger.LOGGER.info("Удалены старые логи за {}", day);
+                    PlayerLogger.LOGGER.info("PlayLog: deleted old logs for {}", day);
                 }
             }
         });
     }
 
-    /** Читает записи категории за всё хранимое время (от старых к новым). */
+    /** Reads all stored entries of a category (oldest first). */
     public CompletableFuture<List<Entry>> read(String category, Predicate<Entry> filter) {
         return CompletableFuture.supplyAsync(() -> {
             List<Entry> result = new ArrayList<>();
@@ -192,7 +192,7 @@ public final class LogStore {
                         if (e != null && filter.test(e)) result.add(e);
                     });
                 } catch (Exception e) {
-                    PlayerLogger.LOGGER.warn("Не удалось прочитать {}", file, e);
+                    PlayerLogger.LOGGER.warn("PlayLog: could not read {}", file, e);
                 }
             }
             return result;
@@ -222,7 +222,7 @@ public final class LogStore {
                 }
             }).sorted().forEach(days::add);
         } catch (IOException e) {
-            PlayerLogger.LOGGER.warn("Не удалось прочитать папку логов", e);
+            PlayerLogger.LOGGER.warn("PlayLog: could not read the log folder", e);
         }
         return days;
     }
@@ -233,11 +233,11 @@ public final class LogStore {
                 try {
                     Files.deleteIfExists(p);
                 } catch (IOException e) {
-                    PlayerLogger.LOGGER.warn("Не удалось удалить {}", p, e);
+                    PlayerLogger.LOGGER.warn("PlayLog: could not delete {}", p, e);
                 }
             });
         } catch (IOException e) {
-            PlayerLogger.LOGGER.warn("Не удалось удалить {}", dir, e);
+            PlayerLogger.LOGGER.warn("PlayLog: could not delete {}", dir, e);
         }
     }
 

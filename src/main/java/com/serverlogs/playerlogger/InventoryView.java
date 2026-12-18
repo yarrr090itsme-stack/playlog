@@ -16,24 +16,24 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Показ инвентаря / эндер-сундука игрока в обычном окне сундука.
- * Это снимок только для просмотра: предметы в окне нельзя взять или переложить.
- * Работает с ванильным клиентом — у игроков мод не нужен.
+ * Shows a player's inventory or ender chest in a normal chest window.
+ * It is a read-only snapshot: items in the window cannot be taken or moved.
+ * Works with the vanilla client: players don't need the mod.
  */
 public final class InventoryView {
     private InventoryView() {}
 
-    /** Раскладка окна 9x5: 3 ряда рюкзака, ряд хотбара, ряд с бронёй и второй рукой. */
+    /** 9x5 window layout: 3 rows of main inventory, the hotbar row, a row with armor and offhand. */
     public static void showInventory(CommandSourceStack src, ServerPlayer target) {
         Inventory inv = target.getInventory();
         SimpleContainer view = new SimpleContainer(45);
-        for (int i = 9; i < 36; i++) view.setItem(i - 9, inv.getItem(i).copy()); // рюкзак
-        for (int i = 0; i < 9; i++) view.setItem(27 + i, inv.getItem(i).copy());  // хотбар
-        view.setItem(36, inv.getItem(39).copy()); // шлем
-        view.setItem(37, inv.getItem(38).copy()); // нагрудник
-        view.setItem(38, inv.getItem(37).copy()); // поножи
-        view.setItem(39, inv.getItem(36).copy()); // ботинки
-        view.setItem(41, inv.getItem(40).copy()); // вторая рука
+        for (int i = 9; i < 36; i++) view.setItem(i - 9, inv.getItem(i).copy()); // main inventory
+        for (int i = 0; i < 9; i++) view.setItem(27 + i, inv.getItem(i).copy());  // hotbar
+        view.setItem(36, inv.getItem(39).copy()); // helmet
+        view.setItem(37, inv.getItem(38).copy()); // chestplate
+        view.setItem(38, inv.getItem(37).copy()); // leggings
+        view.setItem(39, inv.getItem(36).copy()); // boots
+        view.setItem(41, inv.getItem(40).copy()); // offhand
         open(src, target, view, 5, Msg.t("Inventory of ", "Инвентарь ") + target.getScoreboardName()
                 + Msg.t(" (armor and offhand at the bottom)", " (броня, 2-я рука внизу)"));
     }
@@ -52,7 +52,7 @@ public final class InventoryView {
                     (id, playerInv, p) -> new ReadOnlyMenu(type, id, playerInv, view, rows),
                     Component.literal(title)));
         } else {
-            // из консоли сервера окно не открыть — выводим списком
+            // the server console cannot open a window, so print a list
             printList(src, view, title);
         }
     }
@@ -71,7 +71,7 @@ public final class InventoryView {
         if (!any) src.sendSuccess(() -> Component.literal(Msg.t("empty", "пусто")).withStyle(ChatFormatting.GRAY), false);
     }
 
-    /** Окно сундука, в котором ничего нельзя взять или положить. */
+    /** Chest window where nothing can be taken or put in. */
     private static final class ReadOnlyMenu extends ChestMenu {
         ReadOnlyMenu(MenuType<?> type, int id, Inventory playerInv, Container view, int rows) {
             super(type, id, playerInv, view, rows);
@@ -79,7 +79,7 @@ public final class InventoryView {
 
         @Override
         public void clicked(int slot, int button, ContainerInput input, Player player) {
-            // игнорируем любые клики — сервер сам вернёт клиенту правильное содержимое
+            // ignore all clicks: the server re-sends the correct contents to the client
         }
 
         @Override
