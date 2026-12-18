@@ -4,6 +4,8 @@
 
 Find out who stole from a chest, who griefed a base with TNT, or where a player was standing at 14:30 yesterday, all with simple in-game commands.
 
+📖 **[Wiki](docs/README.md)**: commands, permissions, log format, settings and how to investigate griefing.
+
 ## What it logs
 
 - 📦 **Chests & containers**: who opened a chest, barrel, shulker box, furnace, hopper, ender chest, chest minecart or chest boat, and **exactly which items they took or put in**
