@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "playlog",
+  "version": "${version}",
+  "name": "PlayLog",
+  "description": "Server-side logger: who opened, looted, broke or blew up chests, who killed whom and where players stood. Logs are cleared every 2 days.",
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.serverlogs.playerlogger.PlayerLogger"]
+  },
+  "mixins": ["playlog.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "minecraft": "~26.2",
+    "fabric-api": "*"
+  }
+}

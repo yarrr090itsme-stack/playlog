@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.serverlogs.playerlogger.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "server": ["ExplosionMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

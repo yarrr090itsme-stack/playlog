@@ -1,0 +1,22 @@
+# Gradle / build output
+.gradle/
+build/
+out/
+run/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+
+# Built jars (download from Releases / Modrinth instead)
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Logs from test servers
+player-logs/
+logs/
